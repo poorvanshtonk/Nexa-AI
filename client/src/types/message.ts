@@ -1,6 +1,10 @@
 export interface Message {
-  id: number;
-  sender: "user" | "nexa";
+  id: string;
+  sender: 'user' | 'nexa';
   text: string;
   timestamp: string;
+  role?: string;
+  createdAt?: string | null;
+  pending?: boolean;
+  voice?: boolean;
 }

@@ -13,7 +13,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled }) => {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (input.trim()) {
+    if (input.trim() && !disabled) {
       onSend(input);
       setInput('');
     }
@@ -34,7 +34,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled }) => {
       <form className="chat-input-wrapper" onSubmit={handleSubmit}>
         <textarea
           className="chat-input"
-          placeholder="Ask Nexa to explain, summarize, compare, or draft..."
+          placeholder="Message Nexa"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -42,11 +42,16 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled }) => {
           rows={1}
           autoFocus
         />
-        <button className="send-btn" type="submit" disabled={disabled || !input.trim()} aria-label="Send message">
+        <button
+          className="send-btn"
+          type="submit"
+          disabled={disabled || !input.trim()}
+          aria-label="Send message"
+        >
           <SendRoundedIcon fontSize="small" />
         </button>
       </form>
-      <p className="composer-hint">Press Enter to send. Shift + Enter adds a new line.</p>
+      <p className="composer-hint">Enter to send · Shift + Enter for a new line</p>
     </div>
   );
 };

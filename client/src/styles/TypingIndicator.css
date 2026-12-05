@@ -1,20 +1,21 @@
+.typing-message {
+  margin-top: -8px;
+}
+
 .typing-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   width: fit-content;
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  padding: 13px 14px;
+  padding: 2px 0;
 }
 
 .dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--text-muted);
-  animation: typingDot 1s ease-in-out infinite;
+  background: var(--text-subtle);
+  animation: typingDot 1.2s ease-in-out infinite;
 }
 
 .dot:nth-child(2) {
@@ -34,4 +35,8 @@
     opacity: 1;
     transform: translateY(-3px);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none; }
 }

@@ -1,51 +1,105 @@
 :root {
-  --bg: #09090b;
-  --bg-elevated: #18181b;
-  --bg-panel: #27272a;
-  --bg-soft: #3f3f46;
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --text: #fafafa;
-  --text-muted: #a1a1aa;
-  --text-subtle: #71717a;
-  --accent: #ffffff;
-  --accent-text: #09090b;
-  --danger: #f87171;
-  --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --sidebar-width: 260px;
-  --header-height: 56px;
-  --content-width: 768px;
-  --bg-glass: rgba(18, 18, 21, 0.8);
-  --scrollbar-thumb: #3a414f;
-  --error-bg: #2a171a;
-  --error-text: #fecaca;
+  /* Apple-inspired neutral system. One accent, no gradients, no glow. */
+  --bg: #000000;
+  --bg-ambient-gradient: none;
+  --bg-elevated: #161617;
+  --bg-panel: #1d1d1f;
+  --bg-soft: rgba(255, 255, 255, 0.06);
+  --bg-glass: rgba(10, 10, 11, 0.88);
+  --bg-glass-input: #161617;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-highlight: rgba(255, 255, 255, 0.26);
+  --text: #f5f5f7;
+  --text-muted: #a1a1a6;
+  --text-subtle: #6e6e73;
+  --accent: #0071e3;
+  --accent-gradient: #0071e3;
+  --accent-text: #ffffff;
+  --accent-glow: none;
+  --danger: #ff453a;
+  --shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+  --sidebar-width: 256px;
+  --header-height: 52px;
+  --content-width: 760px;
+  --backdrop-blur: saturate(180%) blur(20px);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --error-bg: rgba(255, 69, 58, 0.12);
+  --error-text: #ff9a90;
+  --ease-apple: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --code-bg: #111113;
+  --code-border: rgba(255, 255, 255, 0.08);
 }
 
 .light-theme {
-  --bg: #ffffff;
-  --bg-elevated: #f4f4f5;
-  --bg-panel: #e4e4e7;
-  --bg-soft: #d4d4d8;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --text: #09090b;
-  --text-muted: #52525b;
-  --text-subtle: #71717a;
-  --accent: #09090b;
+  --bg: #f5f5f7;
+  --bg-elevated: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-soft: rgba(0, 0, 0, 0.045);
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --bg-glass-input: #ffffff;
+  --border: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-highlight: rgba(0, 0, 0, 0.22);
+  --text: #1d1d1f;
+  --text-muted: #6e6e73;
+  --text-subtle: #86868b;
+  --accent: #0071e3;
+  --accent-gradient: #0071e3;
   --accent-text: #ffffff;
-  --bg-glass: rgba(255, 255, 255, 0.8);
-  --scrollbar-thumb: #d4d4d8;
-  --error-bg: #fef2f2;
-  --error-text: #991b1b;
+  --shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.16);
+  --error-bg: #ffebe9;
+  --error-text: #b3261e;
+  --code-bg: #ffffff;
+  --code-border: rgba(0, 0, 0, 0.1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+  background: var(--bg);
+  color: var(--text);
+  touch-action: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .nexa-root {
+  position: absolute;
+  inset: 0;
   display: flex;
-  width: 100vw;
-  height: 100vh;
-  min-height: 100vh;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
@@ -54,94 +108,124 @@
 .nexa-main {
   position: relative;
   display: flex;
-  flex: 1;
-  min-width: 0;
-  height: 100vh;
   flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg);
+  z-index: 1;
 }
 
 .nexa-chat-area {
   display: flex;
-  flex: 1;
-  min-height: 0;
   flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: calc(100% - var(--header-height));
+  position: relative;
+  overflow: hidden;
 }
 
+/* Quiet, reachable controls */
 .icon-button {
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: background 0.18s var(--ease-apple), color 0.18s var(--ease-apple);
+  flex-shrink: 0;
 }
 
 .icon-button:hover {
-  border-color: var(--border);
   background: var(--bg-soft);
   color: var(--text);
+}
+
+.icon-button:active {
+  transform: scale(0.96);
 }
 
 .icon-button:focus-visible,
 .sidebar-btn:focus-visible,
 .new-chat-btn:focus-visible,
 .send-btn:focus-visible,
-.chat-input:focus-visible {
-  outline: 2px solid rgba(245, 247, 250, 0.52);
+.model-select:focus-visible,
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .nexa-error-toast {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 30;
-  max-width: min(420px, calc(100vw - 48px));
-  border: 1px solid var(--border-strong);
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  max-width: min(420px, calc(100vw - 40px));
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--error-bg);
   box-shadow: var(--shadow);
   color: var(--error-text);
-  padding: 12px 14px;
-  font-size: 14px;
+  padding: 11px 15px;
+  font-size: 13px;
+  font-weight: 500;
+  animation: toastIn 0.24s var(--ease-apple);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .sidebar-scrim {
   display: none;
 }
 
-@keyframes messageIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (max-width: 860px) {
-  .nexa-root {
-    display: block;
-  }
-
-  .nexa-main {
-    width: 100vw;
-  }
-
   .sidebar-scrim {
     position: fixed;
     inset: 0;
-    z-index: 35;
+    z-index: 45;
     display: block;
     border: 0;
-    background: rgba(0, 0, 0, 0.48);
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: fadeIn 0.2s ease;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.nexa-auth-loading {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-subtle);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

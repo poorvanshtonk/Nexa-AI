@@ -1,10 +1,10 @@
 .settings-modal {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  padding: 2rem;
-  border-radius: var(--radius-md);
+  padding: 28px;
+  border-radius: var(--radius-xl);
   width: 90%;
-  max-width: 450px;
+  max-width: 440px;
   position: relative;
   box-shadow: var(--shadow);
   max-height: 85vh;
@@ -21,10 +21,8 @@
 }
 
 .settings-section-title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text-muted);
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
@@ -59,24 +57,89 @@
   font-size: 13px;
 }
 
-.upgrade-card {
-  margin-top: 2rem;
-  background: var(--bg-panel);
-  padding: 1.5rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
+.location-setting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 12px;
 }
 
-.upgrade-card h3 { margin: 0 0 0.5rem 0; color: var(--text); }
+.location-setting-copy small {
+  color: var(--text-subtle);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
 
-.upgrade-card button {
-  width: 100%;
-  margin-top: 1rem;
-  background: var(--accent);
-  color: var(--accent-text);
-  border: none;
-  padding: 0.75rem;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
+.setting-hint {
+  margin: 10px 0 0;
+  color: var(--text-subtle);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.voice-switch {
+  position: relative;
+  display: inline-flex;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.voice-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.voice-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  transition: background 0.18s var(--ease-apple);
+}
+
+.voice-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.18s var(--ease-apple), background 0.18s var(--ease-apple);
+}
+
+.voice-switch input:checked + .voice-switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.voice-switch input:checked + .voice-switch-track::after {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+
+.voice-switch input:focus-visible + .voice-switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.setting-status {
+  margin: 16px 0 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.setting-error {
+  margin: 16px 0 0;
+  color: var(--danger);
+  font-size: 12px;
 }

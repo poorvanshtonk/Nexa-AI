@@ -1,0 +1,126 @@
+[
+  {
+    "role": "user",
+    "content": "hy"
+  },
+  {
+    "role": "assistant",
+    "content": "Hello there! How can I assist you today? \ud83d\ude0a"
+  },
+  {
+    "role": "user",
+    "content": "what's my name. ?"
+  },
+  {
+    "role": "assistant",
+    "content": "I don't have your name stored, but if you tell me what it is, I'd be happy to remember it for future interactions! What's your name?"
+  },
+  {
+    "role": "user",
+    "content": "My name is Poorvansh Tonk"
+  },
+  {
+    "role": "assistant",
+    "content": "Hello Poorvansh Tonk! Nice to meet you. How can I assist you today? Is there anything specific you're looking for or any questions you have?"
+  },
+  {
+    "role": "user",
+    "content": "hello Good Morning"
+  },
+  {
+    "role": "assistant",
+    "content": "Good Morning, Poorvansh Tonk! How can I help you today? Is there something on your mind or any tasks you need assistance with? \ud83c\udf1e"
+  },
+  {
+    "role": "user",
+    "content": "hy"
+  },
+  {
+    "role": "assistant",
+    "content": "Hello again! How can I assist you today? \ud83d\ude0a"
+  },
+  {
+    "role": "assistant",
+    "content": "Could not fetch weather for delhi"
+  },
+  {
+    "role": "assistant",
+    "content": "Could not fetch weather for mumbai"
+  },
+  {
+    "role": "assistant",
+    "content": "Could not fetch weather for delhi: Invalid API key. Please see https://openweathermap.org/faq#error401 for more info."
+  },
+  {
+    "role": "user",
+    "content": "Hi good morning"
+  },
+  {
+    "role": "user",
+    "content": "HI God Morning"
+  },
+  {
+    "role": "assistant",
+    "content": "Good morning! It seems like there might have been a typo. Did you mean to say \"Hello Good Morning\"? How can I assist you today? Is there anything specific you're looking for or any tasks you need help with? \ud83d\ude0a"
+  },
+  {
+    "role": "user",
+    "content": "hi Good Morning"
+  },
+  {
+    "role": "assistant",
+    "content": "Good morning! How can I assist you today? Do you have any questions, tasks, or just want to chat about something in particular? \ud83d\ude0a"
+  },
+  {
+    "role": "user",
+    "content": "remember my name Poorvansh Tonk"
+  },
+  {
+    "role": "assistant",
+    "content": "Of course! I'll remember your name is Poorvansh Tonk. How can I assist you today, Poorvansh? Do you have any specific questions or tasks you need help with? \ud83d\ude0a"
+  },
+  {
+    "role": "assistant",
+    "content": "No results found."
+  },
+  {
+    "role": "assistant",
+    "content": "No results found."
+  },
+  {
+    "role": "user",
+    "content": "Hi Good Morning"
+  },
+  {
+    "role": "assistant",
+    "content": "Good morning, Poorvansh! How can I assist you today? Do you have any specific questions, tasks, or just want to chat about something in particular? \ud83d\ude0a"
+  },
+  {
+    "role": "assistant",
+    "content": "I couldn't find results. Try rephrasing."
+  },
+  {
+    "role": "assistant",
+    "content": "\u2022 Artificial intelligence - Wikipedia\nArtificial intelligence (AI) is the capability of computational systems to perform tasks typically associated with human intelligence, such as learning, reasoning, problem-solving, perception, and decision-making. It is a field of research in engineering, mathematics and computer science that develops and studies methods and software that enable machines to perceive their environment and use ...\n\n\u2022 Theaitre\nTheaitre (stylized as THEaiTRE) is an interdisciplinary research project investigating to what extent artificial intelligence is able to generate theatre play scripts. The first theatre play produced within the project, AI: When a Robot Writes a Play, premiered online on February 26, 2021.\n\n\u2022 The AI Race: Trending News, Latest Updates, Analysis\nSee the latest on The AI Race. From breaking news to in-depth reporting, Bloomberg tracks the full story in real time."
+  },
+  {
+    "role": "user",
+    "content": "about ppl"
+  },
+  {
+    "role": "assistant",
+    "content": "Sure! Are you looking for information about people in general, or do you have a specific person in mind? If you're interested in demographics, psychology, sociology, or something else related to \"ppl,\" please let me know, and I'll be happy to provide more relevant information. \ud83d\ude0a"
+  },
+  {
+    "role": "assistant",
+    "content": "\u2022 About Last Night (2014 film)\nAbout Last Night is a 2014 American romantic comedy film starring Kevin Hart, Michael Ealy, Regina Hall, Joy Bryant, Christopher McDonald, and Paula Patton. It is a remake of the 1986 film of the same name; both films are based on the 1974 David Mamet play Sexual Perversity in Chicago. The remake, featuring a predominantly Black cast, is directed by Steve Pink and written by Leslye Headland. It tells the story of Danny (Ealy) and Debbie (Bryant), and Bernie (Hart) and Joan (Hall), two couples who test how their relationships work in the real world.While the original film is set in Chicago, Illinois, the remake is set in Los Angeles, California where filming took place in late 2012. It was produced on a budget of $13 million. The film premiered at the Pan African Film Festival on February 11, 2014 and was released in theaters on Valentine's Day, February 14, 2014. The film received generally positive reviews, with most critics praising the humor between Hart and Hall. The film grossed $50 million at the box office.\n\n\u2022 Indian Premier League - Wikipedia\nThe Indian Premier League (IPL) is a professional Twenty20 (T20) cricket league in India, organised by the Board of Control for Cricket in India (BCCI).\n\n\u2022 Intense Pulsed Light Therapy (IPL Treatment) - WebMD\nIntense pulsed light (IPL) therapy, also known as a photo facial, is a way to improve the color and texture of your skin without surgery."
+  },
+  {
+    "role": "user",
+    "content": "hy"
+  },
+  {
+    "role": "assistant",
+    "content": "Hello again! How can I assist you today? Is there something specific you'd like to know or discuss? \ud83d\ude0a"
+  }
+]

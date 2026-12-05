@@ -1,26 +1,79 @@
+import { useEffect, useState } from 'react';
+import type { LocationData } from '../types/api';
+import { getPreferences, updatePreferences } from '../api';
 import '../styles/SettingsModal.css';
 
 interface SettingsModalProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onClose: () => void;
+  location: LocationData | null;
+  isDetecting: boolean;
+  locationError: string | null;
+  onDetectLocation: () => void;
+  voiceEnabled: boolean;
+  wakePhrase: string;
+  onVoiceEnabledChange: (enabled: boolean) => void;
+  onWakePhraseChange: (phrase: string) => void;
 }
 
 const SettingsModal = ({
   theme,
   onToggleTheme,
   onClose,
+  location,
+  isDetecting,
+  locationError,
+  onDetectLocation,
+  voiceEnabled,
+  wakePhrase,
+  onVoiceEnabledChange,
+  onWakePhraseChange,
 }: SettingsModalProps) => {
+  const [language, setLanguage] = useState('en');
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await getPreferences();
+        if (!mounted) return;
+        const lang = data.preferences?.language;
+        if (lang) setLanguage(lang);
+      } catch {
+        // Preferences endpoint may be unavailable; keep defaults
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const saveLanguage = async (value: string) => {
+    setLanguage(value);
+    setStatus(null);
+    setError(null);
+    try {
+      await updatePreferences({ language: value });
+      setStatus('Language preference saved.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save language preference.');
+    }
+  };
+
+  const handleThemeToggle = () => {
+    setStatus(null);
+    setError(null);
+    onToggleTheme(); // App persists theme preference
+    setStatus('Theme preference updated.');
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-
-        <button
-          className="close-btn"
-          onClick={onClose}
-        >
-          ✕
-        </button>
+        <button className="close-btn" onClick={onClose}>✕</button>
 
         <h2>Settings</h2>
 
@@ -28,7 +81,7 @@ const SettingsModal = ({
           <h3 className="settings-section-title">Appearance</h3>
           <div className="setting-item">
             <span>Theme</span>
-            <button onClick={onToggleTheme} type="button">
+            <button onClick={handleThemeToggle} type="button">
               {theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
             </button>
           </div>
@@ -37,17 +90,13 @@ const SettingsModal = ({
         <div className="settings-section">
           <h3 className="settings-section-title">Personalization</h3>
           <div className="setting-item">
-            <span>Font Size</span>
-            <select className="setting-select">
-              <option value="small">Small</option>
-              <option value="medium" selected>Medium</option>
-              <option value="large">Large</option>
-            </select>
-          </div>
-          <div className="setting-item">
             <span>Language</span>
-            <select className="setting-select">
-              <option value="en" selected>English</option>
+            <select
+              className="setting-select"
+              value={language}
+              onChange={(e) => void saveLanguage(e.target.value)}
+            >
+              <option value="en">English</option>
               <option value="es">Spanish</option>
               <option value="hi">Hindi</option>
             </select>
@@ -55,29 +104,66 @@ const SettingsModal = ({
         </div>
 
         <div className="settings-section">
-          <h3 className="settings-section-title">Help & Support</h3>
+          <h3 className="settings-section-title">Context</h3>
           <div className="setting-item">
-            <span>Documentation</span>
-            <button type="button">View Docs</button>
+            <div className="location-setting-copy">
+              <span>Current location</span>
+              <small>
+                {location
+                  ? `${location.label}${location.source === 'nominatim' ? '' : ' (approximate)'}`
+                  : 'Not set — Nexa will ask when signing in'}
+              </small>
+            </div>
+            <button onClick={onDetectLocation} disabled={isDetecting} type="button">
+              {isDetecting ? 'Detecting…' : 'Use current location'}
+            </button>
           </div>
-          <div className="setting-item">
-            <span>Feedback</span>
-            <button type="button">Send Feedback</button>
-          </div>
-        </div>
-
-        <div className="upgrade-card">
-          <h3>Upgrade Nexa AI</h3>
-
-          <p>
-            Unlock advanced AI capabilities.
+          {locationError && (
+            <p className="setting-hint">{locationError}</p>
+          )}
+          <p className="setting-hint">
+            Your city is saved to your profile and used for local answers like weather.
           </p>
-
-          <button>
-            Upgrade
-          </button>
         </div>
 
+        <div className="settings-section">
+          <h3 className="settings-section-title">Voice</h3>
+          <div className="setting-item">
+            <div className="location-setting-copy">
+              <span>Hands-free listening</span>
+              <small>Wake Nexa with your voice, then speak a command.</small>
+            </div>
+            <label className="voice-switch">
+              <input
+                type="checkbox"
+                checked={voiceEnabled}
+                onChange={(event) => onVoiceEnabledChange(event.target.checked)}
+                aria-label="Enable hands-free listening"
+              />
+              <span className="voice-switch-track" />
+            </label>
+          </div>
+          <div className="setting-item">
+            <span>Wake phrase</span>
+            <select
+              className="setting-select"
+              value={wakePhrase}
+              onChange={(event) => onWakePhraseChange(event.target.value)}
+            >
+              <option value="hey jarvis">Hey Jarvis</option>
+              <option value="hey nexa">Hey Nexa (needs custom model)</option>
+              <option value="nexa">Nexa</option>
+              <option value="computer">Computer</option>
+            </select>
+          </div>
+          <p className="setting-hint">
+            Uses your browser's speech recognition. Microphone audio is processed by your browser;
+            only your spoken command text is sent to Nexa.
+          </p>
+        </div>
+
+        {status && <p className="setting-status">{status}</p>}
+        {error && <p className="setting-error">{error}</p>}
       </div>
     </div>
   );

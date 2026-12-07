@@ -10,14 +10,14 @@ psycopg[binary]>=3.1.0
 bcrypt>=4.2.0
 PyJWT>=2.9.0
 
-# Native wake word (optional): keeps the mic out of the browser.
-# Install these plus a wake model, then set VOICE_WAKE_ENABLED=true and
-# WAKE_WORD_MODEL=/path/to/model.onnx before starting the server.
+# Native "Hey Nexa" wake engine (optional): local Silero VAD + faster-whisper.
+# Install these, then set VOICE_WAKE_ENABLED=true (and optionally
+# WHISPER_WAKE_MODEL=tiny.en) before starting the server.
 # sounddevice>=0.4.0
-# openwakeword>=0.6.0
+# faster-whisper>=1.0.0
+# openwakeword>=0.6.0   # provides the bundled Silero VAD model (onnx)
 # onnxruntime>=1.16.0
-# cffi>=1.15.0
-# tqdm>=4.66.0
+# numpy>=1.24.0
 
 # Testing (optional but recommended)
 pytest>=8.0.0

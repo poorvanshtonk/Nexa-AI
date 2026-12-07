@@ -1,5 +1,7 @@
 # Nexa AI: Technical Stack Audit
 
+> **Post-audit update (2026-12):** This audit is preserved as a snapshot. Several findings have since been addressed: JWT authentication and user-scoped repositories, PostgreSQL runtime integration, native Ollama tool calling, multi-model discovery, and the local Silero VAD + faster-whisper "Hey Nexa" engine. See the Voice Engine Addendum (§9) and [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md); current state is in [`CURRENT_SYSTEM_STATE.md`](CURRENT_SYSTEM_STATE.md).
+
 This document presents a comprehensive, objective technical audit of the entire Nexa AI application stack. It evaluates architectural health, libraries, performance characteristics, security vulnerabilities, and code quality across all layers.
 
 ---
@@ -12,6 +14,7 @@ This document presents a comprehensive, objective technical audit of the entire 
 | **API & Routing** | Flask 3.0, Flask-CORS | Production Microframework | 🟡 Good (Needs Auth & Rate Limiting) |
 | **Data & Persistence** | PostgreSQL 13+, SQLAlchemy 2.0, psycopg 3 | Enterprise Relational | 🟢 Excellent (Repository Pattern, Pool) |
 | **AI Orchestration** | Ollama Python SDK, Local Models | Prototype / Evolving | 🟠 Moderate (Keyword Routing $\rightarrow$ Native Tool Calling) |
+| **Voice & Wake** | Silero VAD (`openwakeword`), faster-whisper, Web Speech API | Local STT + browser fallback | 🟡 Good (optional deps, CPU-only, bounded worker) |
 | **Tools & Integration** | OpenWeatherMap, DDGS, Python datetime | Ad-hoc Python Modules | 🟡 Good (Needs Schema Standard) |
 | **Security & Identity** | Local fallback user | Unhardened | 🔴 Critical Priority (Auth Needs Implementation) |
 | **Testing & CI** | `unittest`, `pytest` | Basic Unit Tests | 🟡 Moderate (Contract Tests Pass, Needs Coverage) |
@@ -48,6 +51,7 @@ This document presents a comprehensive, objective technical audit of the entire 
 - **AI SDK**: `ollama>=0.3.0`
 - **HTTP & Search**: `requests>=2.31.0`, `ddgs>=9.0.0`
 - **Database ORM & Driver**: `SQLAlchemy>=2.0.0`, `psycopg[binary]>=3.1.0`
+- **Voice Wake (optional)**: `sounddevice>=0.4.0`, `faster-whisper>=1.0.0`, `openwakeword>=0.6.0` (bundled Silero VAD), `onnxruntime>=1.16.0`, `numpy>=1.24.0`
 
 ### 3.2 Architectural Strengths
 - **Repository Pattern**: Strict isolation between business route handlers in [server.py](file:///Users/poorvanshtonk/Nexa%20AI/server/server.py) and data persistence in [repositories/](file:///Users/poorvanshtonk/Nexa%20AI/server/repositories/).
@@ -58,7 +62,7 @@ This document presents a comprehensive, objective technical audit of the entire 
 ### 3.3 Weaknesses & Improvement Areas
 - **Authentication Absence**: Routes currently resolve user identity through `UserRepository.get_or_create_default_user()`.
 - **Keyword Tool Routing**: [server/router.py](file:///Users/poorvanshtonk/Nexa%20AI/server/router.py) relies on static substring checks (`if "weather" in message: ...`) rather than model-driven function calling.
-- **Synchronous Execution**: Route handling is synchronous WSGI. Future voice or token-streaming pipelines will benefit from ASGI (e.g. FastAPI or Quart) or Flask Server-Sent Events (SSE).
+- **Synchronous Execution**: Route handling is synchronous WSGI. Voice wake inference runs off-request on a bounded background worker thread, so `/voice/wake` polling stays responsive; chat token streaming would still benefit from ASGI (e.g. FastAPI or Quart) or Flask Server-Sent Events (SSE).
 
 ---
 
@@ -122,6 +126,7 @@ This document presents a comprehensive, objective technical audit of the entire 
 ### 7.1 Existing Tests
 - **[tests/test_validators.py](file:///Users/poorvanshtonk/Nexa%20AI/tests/test_validators.py)**: Tests string trimming, max-length enforcement, UUID formatting, and error throwing.
 - **[tests/test_api_chat_contract.py](file:///Users/poorvanshtonk/Nexa%20AI/tests/test_api_chat_contract.py)**: Mocks database sessions and validates `/chat` request validation, error responses, and tool response envelopes.
+- **[tests/test_voice_wake.py](file:///Users/poorvanshtonk/Nexa%20AI/tests/test_voice_wake.py)**: Wake phrase/command extraction, engine status/transitions, `/voice/wake` auth and stop routes, fake int16 audio-device capture, and a VAD-gated worker wake simulation.
 
 ### 7.2 Execution Verification
 Running the test suite:
@@ -142,3 +147,23 @@ Running the test suite:
    - Utilize `ollama.list()` to automatically discover local models and expose a dynamic model-selection layer in the UI header.
 4. **Enable Token Streaming (SSE)**:
    - For long responses, implement Server-Sent Events (`text/event-stream`) in Flask so the React UI renders tokens with zero initial latency.
+
+---
+
+## 9. Voice Engine Addendum (2026-12)
+
+The audit above predates the voice implementation. Current state:
+
+- **Backend listener** — `server/services/native_wake.py` captures 16 kHz int16 audio with `sounddevice`, gates it with Silero VAD (`openwakeword.vad`), and transcribes candidate utterances with `faster-whisper` (`tiny.en`, CPU `int8`). Whisper/ONNX inference runs on a dedicated worker thread; the audio callback only enqueues bounded frames. The mic opens lazily on the first authenticated poll and is released on command delivery, cancel, explicit stop, idle timeout, logout, or tab close.
+- **HTTP surface** — `GET /voice/wake` (poll + one-shot wake/command/cancel signals) and `POST /voice/wake/stop` (idempotent mic release). Both require JWT auth. `GET /voice/wake?active=false` reports status without opening the mic.
+- **Client** — `PollingWakeDetector` consumes server wake/command events; `VoiceSession` prefers the local engine for "Hey Nexa"/"Nexa" and automatically falls back to `WebSpeechWakeWordDetector` when the engine is disabled or fails to load. Browser-only phrases ("Hey Jarvis", "Computer") always use browser recognition.
+- **Privacy** — Audio is processed in memory and never persisted; only the transcribed command leaves the backend, and it is sent through the existing `POST /chat` pipeline.
+- **Dependencies** — Optional, so the base server stays lightweight. See `requirements.txt`, `.env.example`, and [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md).
+- **Trade-offs** — CPU `tiny.en` favours latency over accuracy; English-only matching; one shared microphone session per backend process; model download is required on first run unless `WHISPER_WAKE_MODEL` points at a cached path.
+
+Verification:
+
+```bash
+.venv/bin/python -m pytest tests/test_voice_wake.py -q
+cd client && npx tsc -b --pretty false
+```

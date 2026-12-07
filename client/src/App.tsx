@@ -32,6 +32,7 @@ import {
 } from './api';
 import { makePendingUserMessage, mapDtoToMessage } from './utils/chat';
 import { useVoiceAssistant } from './voice/useVoiceAssistant';
+import { stopNativeWake } from './voice/pollingWakeDetector';
 import { getVoiceMessageIds, rememberVoiceMessageIds } from './voice/voiceMessages';
 import './ModernUI.css';
 
@@ -69,13 +70,12 @@ const App: React.FC = () => {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [wakePhrase, setWakePhrase] = useState('hey jarvis');
+  const [wakePhrase, setWakePhrase] = useState('hey nexa');
   const [voiceMessageIds, setVoiceMessageIds] = useState<Set<string>>(getVoiceMessageIds);
 
   const sendMessageRef = useRef<(text: string, options?: { voice?: boolean }) => void>(() => {});
   const speakRef = useRef<(text: string) => void>(() => {});
-  const voiceEnabledRef = useRef(voiceEnabled);
-  voiceEnabledRef.current = voiceEnabled;
+  const cancelVoiceRef = useRef<() => void>(() => {});
 
   const persistTheme = useCallback(async (nextTheme: 'dark' | 'light') => {
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
@@ -314,6 +314,7 @@ const App: React.FC = () => {
   }, [loadWorkspace, detectCurrentLocation]);
 
   const handleLogout = useCallback(() => {
+    stopNativeWake();
     logoutUser();
     handleUnauthorized();
   }, [handleUnauthorized]);
@@ -404,26 +405,58 @@ const App: React.FC = () => {
         return [merged, ...rest];
       });
 
-      if (voiceEnabledRef.current && response.reply) {
+      if (fromVoice && response.reply) {
         speakRef.current(response.reply);
+      } else if (fromVoice) {
+        cancelVoiceRef.current();
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to reach the chatbot server right now.';
       setError(message);
       setMessages((prev) => prev.filter((m) => m.id !== pending.id));
+      if (fromVoice) cancelVoiceRef.current();
     } finally {
       setIsTyping(false);
     }
   }, [currentConversationId, isTyping, selectedModel, voiceMessageIds]);
-
-  sendMessageRef.current = sendMessage;
 
   const voice = useVoiceAssistant({
     enabled: voiceEnabled && !!authUser,
     wakePhrase,
     onCommand: (text) => sendMessageRef.current(text, { voice: true }),
   });
-  speakRef.current = voice.speak;
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  }, [sendMessage]);
+
+  useEffect(() => {
+    speakRef.current = voice.speak;
+    cancelVoiceRef.current = voice.cancelToIdle;
+  }, [voice.speak, voice.cancelToIdle]);
+
+  // Release the native system mic immediately if the user closes or leaves the tab.
+  useEffect(() => {
+    const handleUnload = () => stopNativeWake(true);
+    window.addEventListener('pagehide', handleUnload);
+    window.addEventListener('beforeunload', handleUnload);
+    return () => {
+      window.removeEventListener('pagehide', handleUnload);
+      window.removeEventListener('beforeunload', handleUnload);
+    };
+  }, []);
+
+  const { error: voiceError, clearError: clearVoiceError } = voice;
+
+  // Auto-dismiss transient error toasts so stale notices never get stuck on screen.
+  useEffect(() => {
+    if (!error && !voiceError) return;
+    const timer = window.setTimeout(() => {
+      if (error) setError(null);
+      if (voiceError) clearVoiceError();
+    }, 5500);
+    return () => window.clearTimeout(timer);
+  }, [error, voiceError, clearVoiceError]);
 
   const handleRenameConversation = useCallback(async (conversationId: string, title: string) => {
     const trimmed = title.trim();
@@ -531,6 +564,7 @@ const App: React.FC = () => {
         status={voice.status}
         onCancel={voice.toggleManual}
         promptTap={voice.awaitingGesture}
+        wakePhrase={wakePhrase}
       />
 
       <main className="nexa-main">
@@ -554,15 +588,29 @@ const App: React.FC = () => {
         <section className="nexa-chat-area" aria-label="Nexa AI conversation">
           <ChatWindow
             messages={messages}
-            isTyping={isTyping && voice.status === 'off'}
+            isTyping={isTyping && (voice.status === 'off' || voice.status === 'wake')}
             isLoading={isLoadingMessages}
             onPromptClick={(p) => void sendMessage(p)}
           />
           <ChatInput onSend={(m) => void sendMessage(m)} disabled={isTyping} />
         </section>
 
-        {(error || voice.error) && (
-          <div className="nexa-error-toast" role="status">{error || voice.error}</div>
+        {(error || voiceError || (voice.wakeNeedsGesture && voiceEnabled && !!authUser)) && (
+          <div
+            className="nexa-error-toast"
+            role="status"
+            onClick={() => {
+              if (voice.wakeNeedsGesture) {
+                voice.armFromGesture();
+              } else {
+                setError(null);
+                clearVoiceError();
+              }
+            }}
+            title={voice.wakeNeedsGesture ? 'Click to enable wake listening' : 'Click to dismiss'}
+          >
+            {error || voiceError || `Click anywhere to activate “${wakePhrase}” hands-free listening`}
+          </div>
         )}
       </main>
     </div>

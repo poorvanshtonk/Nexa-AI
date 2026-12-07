@@ -120,9 +120,21 @@
   background: rgba(0, 113, 227, 0.1);
 }
 
-.voice-control.is-sleeping {
-  color: var(--text-subtle);
-  background: transparent;
+.voice-control.is-armed {
+  color: #75c9a7;
+  background: rgba(68, 185, 140, 0.1);
+}
+
+.voice-armed-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: #75e0bd;
+  box-shadow: 0 0 8px rgba(117, 224, 189, 0.55);
 }
 
 .voice-pulse {

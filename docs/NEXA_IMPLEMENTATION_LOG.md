@@ -3,6 +3,47 @@
 Date: 2026-11-18  
 Scope: Evolve existing NEXA AI prototype into a PostgreSQL-backed, persistent application (Phase: core persistence, profile/preferences, frontend integration). No voice, RAG, multi-agent, or advanced automation implemented.
 
+## CP5 — Local VAD + Whisper "Hey Nexa" engine (2026-12-08)
+
+Scope: replace the interim openWakeWord `hey_jarvis` model with a local Silero VAD + faster-whisper engine for "Hey Nexa", including server-side command capture and updated client polling/fallback. Full reference: [`NATIVE_WAKE_ENGINE.md`](NATIVE_WAKE_ENGINE.md).
+
+### Backend
+- `server/services/native_wake.py` now:
+  - opens a 16 kHz mono int16 `sounddevice` input stream only while an authenticated client polls;
+  - gates frames with Silero VAD (`openwakeword.vad`, bundled `silero_vad.onnx`);
+  - transcribes candidate utterances with `faster-whisper` (`tiny.en`, CPU `int8`);
+  - matches "Hey Nexa" variants and extracts a trailing command from the same utterance;
+  - keeps listening after a bare wake and returns the command on a later poll (7.5 s wait, 1.08 s trailing silence);
+  - exposes `enabled`/`available`/`starting`/`detected`/`capturing_command`/`command`/`cancelled`/`engine`/`model` in status;
+  - releases the mic on command, cancel, explicit stop, idle watchdog (`WAKE_IDLE_TIMEOUT`), and model-load failure;
+  - serializes start/stop with a lock so overlapping polls cannot open two streams;
+  - ships a live CLI smoke test (`python server/services/native_wake.py`).
+- `server/server.py`: `GET /voice/wake` supports `?active=false` probing; `POST /voice/wake/stop` releases the mic; the eager startup call was removed (lazy start on first poll).
+- Optional dependencies documented in `requirements.txt` (`sounddevice`, `faster-whisper`, `openwakeword`, `onnxruntime`, `numpy`).
+
+### Frontend
+- `client/src/voice/pollingWakeDetector.ts`: consumes server wake/command/cancel events, guards against overlapping polls, and reports unavailable engines so the session can fall back.
+- `client/src/voice/voiceSession.ts`: prefers the native engine for "Hey Nexa"/"Nexa"; automatically falls back to `WebSpeechWakeWordDetector` when the engine is disabled or fails to load; keeps push-to-talk working when hands-free is off; releases the server mic on disable/logout/tab close.
+- `client/src/voice/wakeWordDetector.ts` + `useVoiceAssistant.ts`: in-session wake+command capture for the browser fallback, Safari gesture arming, and stale-error clearing.
+- `App.tsx`, `SettingsModal.tsx`, `VoiceControl.tsx`: voice toggle/phrase options now describe local-engine vs. browser phrases; transient errors auto-dismiss; `pagehide`/`beforeunload` stop the server mic.
+
+### Configuration migration
+- `VOICE_WAKE_ENABLED=true` enables the engine.
+- New: `WHISPER_WAKE_MODEL` (default `tiny.en`), `WAKE_VAD_THRESHOLD` (default `0.42`), `WAKE_IDLE_TIMEOUT` (default `6`). `WAKE_WORD_COOLDOWN` is retained.
+- Obsolete: `WAKE_WORD_MODEL` and `WAKE_WORD_THRESHOLD` from the openWakeWord implementation. They are ignored; remove or leave them, but do not expect them to change behavior.
+
+### Tests added
+- `tests/test_voice_wake.py`: wake variants and command extraction; status and `consume_status` transitions; endpoint auth/`active=false`/stop; fake int16 stream capture; VAD-gated worker wake simulation.
+
+### Verification
+```bash
+.venv/bin/python -m pytest tests/test_voice_wake.py -q
+cd client && npx tsc -b --pretty false
+VOICE_WAKE_ENABLED=true .venv/bin/python server/services/native_wake.py   # live mic smoke test
+```
+
+Execution status at authoring time: **not run**. The tool harness rejected command execution with `deepseek-v4.1-flash is temporarily unavailable` (safety classifier outage), so this entry records implementation and the verification commands, not passing results. Real-speech recognition still needs validation on a machine with a microphone.
+
 ## CP4 — Query timings and plans (2026-11-22)
 
 - Added `dbms/05_query_timings.md` documenting the active-conversation list and ordered-message history query shapes, their supporting indexes, plan checks, and reproducibility procedure.

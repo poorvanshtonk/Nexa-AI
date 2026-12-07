@@ -194,7 +194,24 @@ def handle_unexpected_error(_exc):
 @app.get("/voice/wake")
 @require_auth
 def voice_wake():
-    return success_response(native_wake.consume_status())
+    active_param = (request.args.get("active", "true") or "true").strip().lower()
+    ensure_active = active_param not in {"false", "0", "no"}
+    command_only = (request.args.get("mode", "wake") or "wake").strip().lower() == "command"
+    if command_only:
+        status = native_wake.consume_status(
+            ensure_active=ensure_active,
+            command_only=True,
+        )
+    else:
+        status = native_wake.consume_status(ensure_active=ensure_active)
+    return success_response(status)
+
+
+@app.post("/voice/wake/stop")
+@require_auth
+def voice_wake_stop():
+    native_wake.stop()
+    return success_response(native_wake.status())
 
 
 @app.get("/health")
@@ -787,5 +804,4 @@ if __name__ == "__main__":
     ok, err = check_database_connection()
     if not ok:
         logger.warning("Starting server without active DB connection: %s", err or get_db_init_error())
-    native_wake.start()
     app.run(host="0.0.0.0", port=PORT, debug=os.getenv("FLASK_DEBUG", "false").lower() == "true")

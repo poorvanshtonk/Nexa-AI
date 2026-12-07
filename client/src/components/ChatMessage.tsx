@@ -142,7 +142,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({ sender, text, timestamp }) =>
   const formattedTime = (() => {
     if (!timestamp) return 'Just now';
     const d = new Date(timestamp);
-    return isNaN(d.getTime()) ? 'Just now' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return isNaN(d.getTime()) ? timestamp : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   })();
 
   return (

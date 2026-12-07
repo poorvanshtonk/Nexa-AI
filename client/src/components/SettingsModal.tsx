@@ -150,15 +150,19 @@ const SettingsModal = ({
               value={wakePhrase}
               onChange={(event) => onWakePhraseChange(event.target.value)}
             >
-              <option value="hey jarvis">Hey Jarvis</option>
-              <option value="hey nexa">Hey Nexa (needs custom model)</option>
-              <option value="nexa">Nexa</option>
-              <option value="computer">Computer</option>
+              <option value="hey nexa">Hey Nexa (local engine)</option>
+              <option value="nexa">Nexa (local engine)</option>
+              <option value="hey alexa">Hey Alexa (local engine)</option>
+              <option value="alexa">Alexa (local engine)</option>
+              <option value="hey jarvis">Hey Jarvis (browser)</option>
+              <option value="computer">Computer (browser)</option>
             </select>
           </div>
           <p className="setting-hint">
-            Uses your browser's speech recognition. Microphone audio is processed by your browser;
-            only your spoken command text is sent to Nexa.
+            “Hey Nexa” and “Hey Alexa” use the local voice engine when it is enabled
+            (VOICE_WAKE_ENABLED=true). After Nexa replies, you can speak a follow-up command;
+            two seconds of silence returns to wake-word standby. Turning hands-free off, logging
+            out, or closing the tab releases the microphone.
           </p>
         </div>
 

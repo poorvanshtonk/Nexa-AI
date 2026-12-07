@@ -1,6 +1,6 @@
 # Nexa AI: Future Plans & Implementation Roadmap
 
-> Status (2026-11): The four pillars below (auth, user isolation, multi-model, agentic tool calling) are now implemented. See `docs/JARVIS_CORE_IMPLEMENTATION.md` for what shipped and where MCP tools plug in. Voice, RAG, automation, and device integrations remain planned.
+> Status (2026-12): The four pillars below (auth, user isolation, multi-model, agentic tool calling) are implemented, and Phase 7 voice has shipped its core: a local Silero VAD + faster-whisper "Hey Nexa" engine with browser speech-recognition fallback and browser TTS. See `docs/JARVIS_CORE_IMPLEMENTATION.md` and `docs/NATIVE_WAKE_ENGINE.md` for what shipped and where MCP tools plug in. Remaining: custom/local TTS, always-on wake without polling, RAG, automation, and device integrations.
 
 This document outlines the architectural vision and concrete development roadmap for transforming Nexa AI into an advanced, Jarvis-like personal AI assistant. 
 
@@ -227,7 +227,7 @@ sequenceDiagram
 
 | Phase | Milestone | Capabilities Delivered |
 |---|---|---|
-| **Phase 7** | **Voice Interface (STT/TTS)** | Audio recording in chat composer, Whisper STT integration, ElevenLabs or Coqui local TTS playback. |
+| **Phase 7** | **Voice Interface (STT/TTS)** | **Shipped:** hands-free "Hey Nexa" wake + command capture with local Silero VAD + faster-whisper (`server/services/native_wake.py`), browser speech-recognition fallback, and `SpeechSynthesis` replies. **Remaining:** custom/ElevenLabs or Coqui TTS, always-on wake without polling, richer barge-in. See [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md). |
 | **Phase 8** | **Document Intelligence & RAG** | PDF/document file uploads, vector embeddings (ChromaDB/pgvector), semantic search, grounded document citations. |
 | **Phase 9** | **Proactive Automation** | Background cron task runner, morning briefing generator, scheduled reminders, notification system. |
 | **Phase 10** | **Device & IoT Integration** | Local device pairing, status monitoring, smart home control through standardized tool plugins. |
@@ -235,6 +235,8 @@ sequenceDiagram
 ---
 
 ## 5. Developer Action Sequence (Self-Implementation Order)
+
+> Steps 1–7 below were the original build order and are now complete. Phase 7 (voice) has since shipped its core; the next implementation work is Phase 8 (RAG) and the voice follow-ups listed above.
 
 Follow this precise sequence to build the next phase:
 

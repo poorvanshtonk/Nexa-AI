@@ -26,6 +26,7 @@ flowchart TD
         ChatWindow["ChatWindow.tsx"]
         ChatInput["ChatInput.tsx"]
         Modals["ProfileModal / SettingsModal / AuthModal"]
+        Voice["VoiceSession / VoiceControl / VoiceOverlay"]
         APIClient["api.ts (Typed HTTP Client)"]
     end
 
@@ -38,12 +39,14 @@ flowchart TD
         Agent["services/agent_service.py (Tool Loop)"]
         Models["services/model_registry.py"]
         OllamaSvc["services/ollama_service.py"]
+        Wake["services/native_wake.py (Silero VAD + Whisper)"]
     end
 
     subgraph External["AI & Data Providers"]
         OllamaDaemon["Ollama Daemon (qwen2.5:7b)"]
         WeatherAPI["OpenWeatherMap"]
         DuckDuckGo["DuckDuckGo News (ddgs)"]
+        Mic["Host microphone (16 kHz int16)"]
     end
 
     subgraph DB["PostgreSQL Database"]
@@ -56,12 +59,16 @@ flowchart TD
     end
 
     App --> Sidebar & Header & ChatWindow & ChatInput & Modals
+    App --> Voice
     App --> APIClient
     Sidebar & Modals --> APIClient
     APIClient -->|HTTP / JSON + Bearer JWT| Server
+    Voice -->|poll GET /voice/wake| Server
 
     Server --> Validators
     Server --> RepoU & RepoC & RepoM
+    Server --> Wake
+    Wake --> Mic
     RepoU --> T_Users & T_Preferences
     RepoC --> T_Conversations
     RepoM --> T_Messages
@@ -106,12 +113,16 @@ flowchart TD
   - Renders individual user and assistant bubbles, timestamps, and avatars.
 - **[ChatInput.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/ChatInput.tsx)**:
   - Multi-line textarea message composer with `Enter` (send) vs `Shift+Enter` (newline) support.
+- **[VoiceControl.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/VoiceControl.tsx) / [VoiceOverlay.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/VoiceOverlay.tsx)**:
+  - Header mic status and a premium voice-session panel shown while listening/thinking/speaking.
+- **Voice runtime ([client/src/voice/](file:///Users/poorvanshtonk/Nexa%20AI/client/src/voice/))**:
+  - `useVoiceAssistant` owns a `VoiceSession` (wake → listen → think → speak → follow-up). `PollingWakeDetector` polls the server's Silero VAD + Whisper engine; `WebSpeechWakeWordDetector` is the browser fallback and handles Safari's gesture requirement. The local engine supports "Hey Nexa" and "Hey Alexa" and captures the spoken command without opening a browser mic.
 - **[AuthModal.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/AuthModal.tsx)**:
   - Login/registration form; non-dismissible when authentication is required.
 - **[ProfileModal.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/ProfileModal.tsx)**:
   - Form to view and update user `name` and `city`, communicating directly with `GET /profile` and `PUT /profile`.
 - **[SettingsModal.tsx](file:///Users/poorvanshtonk/Nexa%20AI/client/src/components/SettingsModal.tsx)**:
-  - Manages theme toggle, language selection, and marks placeholder settings clearly.
+  - Manages theme toggle, language selection, and the voice section (hands-free switch + wake phrase). "Hey Nexa"/"Nexa" and "Hey Alexa"/"Alexa" prefer the local engine; "Hey Jarvis"/"Computer" use browser speech recognition.
 
 ### 3.3 API Client Layer ([client/src/api.ts](file:///Users/poorvanshtonk/Nexa%20AI/client/src/api.ts))
 - Standardizes all HTTP requests through a typed `request<T>` wrapper.
@@ -144,6 +155,7 @@ flowchart TD
 | **Tool Registry** | `server/tools/registry.py` | JSON schemas, structured execution, and `register_tool()` extension point for MCP. |
 | **Model Registry** | `server/services/model_registry.py` | `ollama.list()` discovery, catalog sync, model resolution. |
 | **Ollama Service** | `server/services/ollama_service.py` | Assembles system prompt + historical turns; used by the fallback plain-chat path. |
+| **Native Wake Engine** | `server/services/native_wake.py` | Lazy Silero VAD + faster-whisper microphone listener for "Hey Nexa"/"Hey Alexa"; command and follow-up capture, idle watchdog, start/stop control. See [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md). |
 | **Router** | `server/router.py` | Legacy keyword heuristics, now fallback only. |
 | **Tools** | `server/tools/` | External tool implementations: `weather_tool.py`, `datetime_tool.py`, `search_tool.py`. |
 | **Persona** | `server/persona.py` | Jarvis-style system prompt with user context. |
@@ -226,6 +238,34 @@ flowchart TD
 - **`GET /preferences`**: Returns `{ "user_id", "preferences": { ... } }`.
 - **`PUT /preferences`**: Upserts key-value preferences (e.g. `{ "preferences": { "theme": "dark" } }`).
 
+### 5.7 Voice Wake (local engine)
+Both routes require authentication. Full details: [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md).
+
+- **`GET /voice/wake`**
+  - Polls the native listener and lazily opens the backend microphone. `?active=false` reports status without starting the mic.
+  - One-shot fields `detected`, `command`, and `cancelled` are consumed by the response that returns them.
+  - **Response (200 OK)**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "available": true,
+        "starting": false,
+        "detected": false,
+        "capturing_command": true,
+        "command": null,
+        "cancelled": false,
+        "last_error": null,
+        "engine": "vad_whisper",
+        "model": "whisper:base.en"
+      }
+    }
+    ```
+- **`POST /voice/wake/stop`**: Immediately stops the listener, closes the system mic, clears pending wake/command state, and returns the status shape. Used on voice-off, logout, and tab close.
+
+The client (`PollingWakeDetector`) consumes `command` directly and sends it through the normal `POST /chat` path with `{ voice: true }`. If the engine is disabled or fails to load, `VoiceSession` falls back to `WebSpeechWakeWordDetector` when the browser supports it.
+
 ---
 
 ## 6. Persistence & Database Model Schema
@@ -261,8 +301,24 @@ The backend maps to the following core entities:
    - The registry's `register_tool()` is the seam for future MCP-discovered tools.
 3. **Ollama Execution**:
    - `OLLAMA_MODEL` is the default, but `ollama.list()` discovers installed models into `ai_models`; `GET /models`, `POST /chat` (`model`), and `PATCH /conversations/<id>` (`model`) support per-conversation selection.
-4. **Still Planned**:
-   - Voice (STT/TTS), document RAG, proactive scheduler, device/IoT integrations.
+4. **Voice**:
+   - Shipped: local Silero VAD + faster-whisper wake/command engine ("Hey Nexa"/"Hey Alexa"), two-second follow-up window after spoken replies, browser `SpeechRecognition` fallback for other phrases, `SpeechSynthesis` replies, hands-free switch and wake-phrase selection in Settings, and mic release on stop/logout/tab close.
+   - Remaining: true always-on wake without HTTP polling, custom server TTS (ElevenLabs/Coqui), and barge-in/recognition-accuracy tuning.
+5. **Still Planned**:
+   - Document RAG, proactive scheduler, device/IoT integrations.
    - Tool metadata is returned by `/chat` but is not yet rendered as a distinct UI element.
+
+---
+
+## 8. Voice Pipeline (2026-12)
+
+1. **Wake** — `VoiceSession` prefers the local engine for "Hey Nexa"/"Nexa" and "Hey Alexa"/"Alexa" and creates a `PollingWakeDetector`. It polls `GET /voice/wake` every 400 ms while hands-free is enabled.
+2. **Capture** — On the first poll, `server/services/native_wake.py` opens the backend mic (16 kHz, mono, int16, 60 ms blocks). Silero VAD drops silence; candidate utterances are transcribed by faster-whisper `base.en` without wake-word prompting.
+3. **Command** — "Hey Nexa/Alexa, <command>" returns wake + command together. A bare wake phrase returns `detected` first; the server listens for a command for two seconds and returns it on a later poll. The client skips the browser mic entirely on this path.
+4. **Think** — The transcribed command is sent through the existing `POST /chat` request with `voice: true`. Voice-tagged turns are filtered from the written transcript via `localStorage` IDs.
+5. **Speak / follow-up** — The reply is spoken with `SpeechSynthesis`. After speech finishes, a command-only follow-up listener opens; two seconds of silence closes the conversation and returns to wake-word standby.
+6. **Fallback** — If the engine is disabled/missing deps, or the phrase is browser-only, `WebSpeechWakeWordDetector` handles wake + command in the same browser recognition session. Safari surfaces a one-tap "activate wake listening" prompt when the browser requires a gesture.
+
+See [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md) for configuration, state machine, API fields, testing, and troubleshooting.
 
 See `docs/JARVIS_CORE_IMPLEMENTATION.md` for the full implementation record.

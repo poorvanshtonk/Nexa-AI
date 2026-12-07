@@ -1,5 +1,7 @@
 # NEXA_TECHNICAL_AUDIT.md
 
+> **Post-audit update (2026-12-08):** This file is a 2026-11 read-only snapshot and is intentionally preserved for historical context. Several findings below have since been addressed: JWT auth/user isolation, PostgreSQL runtime integration, native tool calling, multi-model discovery, and the local Silero VAD + faster-whisper "Hey Nexa" voice engine. Voice entries are annotated as implemented. Current behavior lives in [`CURRENT_SYSTEM_STATE.md`](CURRENT_SYSTEM_STATE.md), [`docs/JARVIS_CORE_IMPLEMENTATION.md`](docs/JARVIS_CORE_IMPLEMENTATION.md), and [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md).
+
 ## 1. Executive Summary
 
 - **Audit type:** Read-only technical audit (no application source/config changes, no installs, no destructive DB operations).
@@ -556,7 +558,8 @@ flowchart LR
 | Weather tool → OpenWeatherMap | **Existing (external dependency/API-key dependent)** | `server/tools/weather_tool.py:46-55` |
 | Search tool → DDGS/DuckDuckGo news | **Existing (external dependency dependent)** | `server/tools/search_tool.py:34-41` |
 | Backend ↔ PostgreSQL | **Planned / Not implemented** | `dbms/03_schema.sql:3-4` states future DB-backed version; no DB code in `server/` |
-| Frontend/backend auth, multi-conversation backend APIs, RAG, voice, devices | **Planned / Not implemented** | No routes/modules/integration in inspected source |
+| Frontend/backend auth, multi-conversation backend APIs, RAG, devices | **Planned / Not implemented** | No routes/modules/integration in inspected source |
+| Voice wake + spoken commands | **Implemented post-audit (2026-12)** | `server/services/native_wake.py`, `client/src/voice/*`, `GET /voice/wake`, `POST /voice/wake/stop`; see [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md) |
 
 ### 8.3 Where Data Currently Enters, Is Stored, and Moves
 
@@ -610,7 +613,7 @@ flowchart LR
 | Web search | **IMPLEMENTED BUT INCOMPLETE** | DDGS news search tool (`server/tools/search_tool.py:4-76`) with trigger-based routing (`server/router.py:20-25`); query heuristics hardcode `2026`, depends on external service/package |
 | System information | **NOT IMPLEMENTED** | Placeholder empty file (`server/tools/system_tool.py`) and no router integration |
 | Tool calling | **IMPLEMENTED BUT INCOMPLETE** (keyword routing, not LLM tool-calling) | Deterministic router and tool functions exist (`server/router.py:8-31`); no structured tool schema/function-calling protocol |
-| Voice interaction | **NOT IMPLEMENTED** | No speech capture/output APIs/components/modules found |
+| Voice interaction | **IMPLEMENTED (2026-12, post-audit)** | Local Silero VAD + faster-whisper wake/command engine (`server/services/native_wake.py`), polling/WebSpeech detectors and `VoiceSession` in `client/src/voice/`, `SpeechSynthesis` replies, mic lifecycle endpoints. See [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md). |
 | Document understanding | **NOT IMPLEMENTED** | No upload/parsing/document processing modules or endpoints found |
 | RAG | **NOT IMPLEMENTED** | No embeddings/vector store/retrieval pipeline found |
 | Automation | **NOT IMPLEMENTED** | No schedulers/workflows/task runners/automation modules found |
@@ -710,6 +713,7 @@ flowchart LR
 - **Potential risks:** Large dependency footprint, untrusted document content risks, retrieval quality/latency tuning.
 
 ### Phase 8 — Voice Interaction
+**Status: core shipped 2026-12.** Implemented as the local Silero VAD + faster-whisper "Hey Nexa" engine plus browser speech-recognition fallback and `SpeechSynthesis` playback; see [`docs/NATIVE_WAKE_ENGINE.md`](docs/NATIVE_WAKE_ENGINE.md). Remaining: custom/ElevenLabs or Coqui TTS, always-on wake without HTTP polling, and accuracy/barge-in tuning.
 - **Goal:** Add speech-to-text and/or text-to-speech interaction modes.
 - **Files to create/modify:**
   - Create: audio capture/playback UI components, voice API integrations/services.
